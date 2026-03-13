@@ -11,7 +11,7 @@ import { TypeOrmModule } from '@nestjs/typeorm';
       isGlobal: true,
       validationSchema: Joi.object({
         NODE_ENV: Joi.string()
-          .valid('development', 'production', 'test')
+          .valid('development', 'production', 'test', 'staging')
           .default('development'),
         PORT: Joi.number().default(3000),
         CORS_ORIGIN: Joi.string().required(),

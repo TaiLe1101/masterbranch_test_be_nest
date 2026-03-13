@@ -1,9 +1,9 @@
 import { EventType } from '@/enums/event-type.enum';
+import { IsIanaTimezone } from '@/validators/is-iana-timezone.validator';
 import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
-import { Type } from 'class-transformer';
 import {
   IsArray,
-  IsDate,
+  IsDateString,
   IsEnum,
   IsNotEmpty,
   IsNumber,
@@ -22,18 +22,22 @@ export class ReqCreateEventDto {
     description: 'Event start time (ISO-8601)',
   })
   @IsNotEmpty({ message: 'Start time is required' })
-  @Type(() => Date)
-  @IsDate({ message: 'Start time must be a valid date' })
-  startAt!: Date;
+  @IsDateString(
+    {},
+    { message: 'Start time must be a valid ISO-8601 date string' },
+  )
+  startAt!: string;
 
   @ApiProperty({
     example: '2026-03-12T11:00:00Z',
     description: 'Event end time (ISO-8601)',
   })
   @IsNotEmpty({ message: 'End time is required' })
-  @Type(() => Date)
-  @IsDate({ message: 'End time must be a valid date' })
-  endAt!: Date;
+  @IsDateString(
+    {},
+    { message: 'End time must be a valid ISO-8601 date string' },
+  )
+  endAt!: string;
 
   @ApiProperty({
     example: 'Asia/Ho_Chi_Minh',
@@ -41,6 +45,7 @@ export class ReqCreateEventDto {
   })
   @IsNotEmpty({ message: 'Timezone is required' })
   @IsString({ message: 'Timezone must be a string' })
+  @IsIanaTimezone({ message: 'Timezone must be a valid IANA timezone' })
   timezone!: string;
 
   @ApiProperty({
@@ -64,6 +69,7 @@ export class ReqCreateEventDto {
     description: 'Additional notes',
   })
   @IsOptional()
+  @IsString({ message: 'Notes must be a string' })
   notes?: string | null;
 
   @ApiPropertyOptional({
@@ -71,6 +77,7 @@ export class ReqCreateEventDto {
     description: 'Event location',
   })
   @IsOptional()
+  @IsString({ message: 'Location must be a string' })
   location?: string | null;
 
   @ApiPropertyOptional({

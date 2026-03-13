@@ -1,7 +1,8 @@
 import { ApiProperty } from '@nestjs/swagger';
 import { Type } from 'class-transformer';
+import { IsIanaTimezone } from '@/validators/is-iana-timezone.validator';
 import {
-  IsDate,
+  IsDateString,
   IsNotEmpty,
   IsNumber,
   IsString,
@@ -35,18 +36,16 @@ export class ReqAvailabilityQueryDto {
     description: 'Start of availability query range (ISO-8601)',
   })
   @IsNotEmpty({ message: 'From date is required' })
-  @Type(() => Date)
-  @IsDate({ message: 'From must be a valid date' })
-  from!: Date;
+  @IsDateString({}, { message: 'From must be a valid ISO-8601 date string' })
+  from!: string;
 
   @ApiProperty({
     example: '2026-03-12T23:59:59Z',
     description: 'End of availability query range (ISO-8601)',
   })
   @IsNotEmpty({ message: 'To date is required' })
-  @Type(() => Date)
-  @IsDate({ message: 'To must be a valid date' })
-  to!: Date;
+  @IsDateString({}, { message: 'To must be a valid ISO-8601 date string' })
+  to!: string;
 
   @ApiProperty({
     example: 'Asia/Ho_Chi_Minh',
@@ -54,6 +53,7 @@ export class ReqAvailabilityQueryDto {
   })
   @IsNotEmpty({ message: 'Timezone is required' })
   @IsString({ message: 'Timezone must be a string' })
+  @IsIanaTimezone({ message: 'Timezone must be a valid IANA timezone' })
   timezone!: string;
 
   @ApiProperty({

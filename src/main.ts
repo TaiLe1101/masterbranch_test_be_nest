@@ -34,6 +34,8 @@ async function bootstrap() {
   app.useGlobalPipes(
     new ValidationPipe({
       transform: true,
+      whitelist: true,
+      forbidNonWhitelisted: true,
     }),
   );
 
@@ -42,7 +44,7 @@ async function bootstrap() {
   if (
     configService.get<string>('NODE_ENV') === 'development' ||
     configService.get<string>('NODE_ENV') === 'staging' ||
-    configService.get<string>('NODE_ENV') === 'testing'
+    configService.get<string>('NODE_ENV') === 'test'
   ) {
     const config = new DocumentBuilder()
       .setTitle('Calendar Events API')

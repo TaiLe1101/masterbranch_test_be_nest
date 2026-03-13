@@ -41,8 +41,8 @@ describe('EventsService', () => {
     it('should throw BadRequestException when endAt is before startAt', async () => {
       const dto = {
         title: 'Test Event',
-        startAt: new Date('2026-03-12T14:00:00Z'),
-        endAt: new Date('2026-03-12T10:00:00Z'),
+        startAt: '2026-03-12T14:00:00Z',
+        endAt: '2026-03-12T10:00:00Z',
         timezone: 'Asia/Ho_Chi_Minh',
         type: EventType.APPOINTMENT,
         ownerId: 1,
@@ -57,8 +57,8 @@ describe('EventsService', () => {
     it('should throw BadRequestException when endAt equals startAt', async () => {
       const dto = {
         title: 'Test Event',
-        startAt: new Date('2026-03-12T10:00:00Z'),
-        endAt: new Date('2026-03-12T10:00:00Z'),
+        startAt: '2026-03-12T10:00:00Z',
+        endAt: '2026-03-12T10:00:00Z',
         timezone: 'Asia/Ho_Chi_Minh',
         type: EventType.APPOINTMENT,
         ownerId: 1,
@@ -70,16 +70,25 @@ describe('EventsService', () => {
     it('should create event successfully with valid data', async () => {
       const dto = {
         title: 'Valid Event',
-        startAt: new Date('2026-03-12T10:00:00Z'),
-        endAt: new Date('2026-03-12T11:00:00Z'),
+        startAt: '2026-03-12T10:00:00Z',
+        endAt: '2026-03-12T11:00:00Z',
         timezone: 'Asia/Ho_Chi_Minh',
         type: EventType.APPOINTMENT,
         ownerId: 1,
       };
 
-      mockRepository.create.mockReturnValue({ ...dto });
+      mockRepository.create.mockReturnValue({
+        ...dto,
+        startAt: new Date(dto.startAt),
+        endAt: new Date(dto.endAt),
+      });
       mockRepository.findOne.mockResolvedValue(null);
-      mockRepository.save.mockResolvedValue({ id: 1, ...dto });
+      mockRepository.save.mockResolvedValue({
+        id: 1,
+        ...dto,
+        startAt: new Date(dto.startAt),
+        endAt: new Date(dto.endAt),
+      });
 
       const result = await service.create(dto);
       expect(result.id).toBe(1);
@@ -192,14 +201,18 @@ describe('EventsService', () => {
     it('should throw ConflictException for overlapping APPOINTMENT', async () => {
       const dto = {
         title: 'New Appointment',
-        startAt: new Date('2026-03-12T10:00:00Z'),
-        endAt: new Date('2026-03-12T11:00:00Z'),
+        startAt: '2026-03-12T10:00:00Z',
+        endAt: '2026-03-12T11:00:00Z',
         timezone: 'Asia/Ho_Chi_Minh',
         type: EventType.APPOINTMENT,
         ownerId: 1,
       };
 
-      mockRepository.create.mockReturnValue({ ...dto });
+      mockRepository.create.mockReturnValue({
+        ...dto,
+        startAt: new Date(dto.startAt),
+        endAt: new Date(dto.endAt),
+      });
       mockRepository.findOne.mockResolvedValue({
         id: 1,
         title: 'Existing',
@@ -216,14 +229,18 @@ describe('EventsService', () => {
     it('should detect full enclosure overlap (existing event encloses new)', async () => {
       const dto = {
         title: 'Small Event',
-        startAt: new Date('2026-03-12T10:00:00Z'),
-        endAt: new Date('2026-03-12T10:30:00Z'),
+        startAt: '2026-03-12T10:00:00Z',
+        endAt: '2026-03-12T10:30:00Z',
         timezone: 'Asia/Ho_Chi_Minh',
         type: EventType.APPOINTMENT,
         ownerId: 1,
       };
 
-      mockRepository.create.mockReturnValue({ ...dto });
+      mockRepository.create.mockReturnValue({
+        ...dto,
+        startAt: new Date(dto.startAt),
+        endAt: new Date(dto.endAt),
+      });
       mockRepository.findOne.mockResolvedValue({
         id: 1,
         startAt: new Date('2026-03-12T09:00:00Z'),
@@ -236,14 +253,18 @@ describe('EventsService', () => {
     it('should detect full enclosure overlap (new event encloses existing)', async () => {
       const dto = {
         title: 'Large Event',
-        startAt: new Date('2026-03-12T09:00:00Z'),
-        endAt: new Date('2026-03-12T12:00:00Z'),
+        startAt: '2026-03-12T09:00:00Z',
+        endAt: '2026-03-12T12:00:00Z',
         timezone: 'Asia/Ho_Chi_Minh',
         type: EventType.APPOINTMENT,
         ownerId: 1,
       };
 
-      mockRepository.create.mockReturnValue({ ...dto });
+      mockRepository.create.mockReturnValue({
+        ...dto,
+        startAt: new Date(dto.startAt),
+        endAt: new Date(dto.endAt),
+      });
       mockRepository.findOne.mockResolvedValue({
         id: 1,
         startAt: new Date('2026-03-12T10:00:00Z'),
@@ -256,16 +277,25 @@ describe('EventsService', () => {
     it('should allow non-overlapping APPOINTMENT events', async () => {
       const dto = {
         title: 'Non-overlapping',
-        startAt: new Date('2026-03-12T14:00:00Z'),
-        endAt: new Date('2026-03-12T15:00:00Z'),
+        startAt: '2026-03-12T14:00:00Z',
+        endAt: '2026-03-12T15:00:00Z',
         timezone: 'Asia/Ho_Chi_Minh',
         type: EventType.APPOINTMENT,
         ownerId: 1,
       };
 
-      mockRepository.create.mockReturnValue({ ...dto });
+      mockRepository.create.mockReturnValue({
+        ...dto,
+        startAt: new Date(dto.startAt),
+        endAt: new Date(dto.endAt),
+      });
       mockRepository.findOne.mockResolvedValue(null);
-      mockRepository.save.mockResolvedValue({ id: 2, ...dto });
+      mockRepository.save.mockResolvedValue({
+        id: 2,
+        ...dto,
+        startAt: new Date(dto.startAt),
+        endAt: new Date(dto.endAt),
+      });
 
       const result = await service.create(dto);
       expect(result.id).toBe(2);
@@ -275,15 +305,24 @@ describe('EventsService', () => {
     it('should allow overlapping BLOCK events (no overlap check)', async () => {
       const dto = {
         title: 'Block Time',
-        startAt: new Date('2026-03-12T10:00:00Z'),
-        endAt: new Date('2026-03-12T11:00:00Z'),
+        startAt: '2026-03-12T10:00:00Z',
+        endAt: '2026-03-12T11:00:00Z',
         timezone: 'Asia/Ho_Chi_Minh',
         type: EventType.BLOCK,
         ownerId: 1,
       };
 
-      mockRepository.create.mockReturnValue({ ...dto });
-      mockRepository.save.mockResolvedValue({ id: 3, ...dto });
+      mockRepository.create.mockReturnValue({
+        ...dto,
+        startAt: new Date(dto.startAt),
+        endAt: new Date(dto.endAt),
+      });
+      mockRepository.save.mockResolvedValue({
+        id: 3,
+        ...dto,
+        startAt: new Date(dto.startAt),
+        endAt: new Date(dto.endAt),
+      });
 
       const result = await service.create(dto);
       expect(result.id).toBe(3);
@@ -298,8 +337,8 @@ describe('EventsService', () => {
 
       const result = await service.getAvailableSlots({
         ownerId: 1,
-        from: new Date('2026-03-12T00:00:00Z'),
-        to: new Date('2026-03-12T23:59:59Z'),
+        from: '2026-03-12T00:00:00Z',
+        to: '2026-03-12T23:59:59Z',
         timezone: 'UTC',
         slotDuration: 60,
         workingHours: { start: '09:00', end: '17:00' },
@@ -322,8 +361,8 @@ describe('EventsService', () => {
 
       const result = await service.getAvailableSlots({
         ownerId: 1,
-        from: new Date('2026-03-12T00:00:00Z'),
-        to: new Date('2026-03-12T23:59:59Z'),
+        from: '2026-03-12T00:00:00Z',
+        to: '2026-03-12T23:59:59Z',
         timezone: 'UTC',
         slotDuration: 60,
         workingHours: { start: '09:00', end: '17:00' },
@@ -352,8 +391,8 @@ describe('EventsService', () => {
 
       const result = await service.getAvailableSlots({
         ownerId: 1,
-        from: new Date('2026-03-12T00:00:00Z'),
-        to: new Date('2026-03-12T23:59:59Z'),
+        from: '2026-03-12T00:00:00Z',
+        to: '2026-03-12T23:59:59Z',
         timezone: 'UTC',
         slotDuration: 60,
         workingHours: { start: '09:00', end: '17:00' },
@@ -368,8 +407,8 @@ describe('EventsService', () => {
 
       const result = await service.getAvailableSlots({
         ownerId: 1,
-        from: new Date('2026-03-12T00:00:00Z'),
-        to: new Date('2026-03-12T23:59:59Z'),
+        from: '2026-03-12T00:00:00Z',
+        to: '2026-03-12T23:59:59Z',
         timezone: 'UTC',
         slotDuration: 30,
         workingHours: { start: '09:00', end: '11:00' },
@@ -394,8 +433,8 @@ describe('EventsService', () => {
 
       const result = await service.getAvailableSlots({
         ownerId: 1,
-        from: new Date('2026-03-12T00:00:00Z'),
-        to: new Date('2026-03-12T23:59:59Z'),
+        from: '2026-03-12T00:00:00Z',
+        to: '2026-03-12T23:59:59Z',
         timezone: 'UTC',
         slotDuration: 60,
         workingHours: { start: '09:00', end: '11:00' },
@@ -412,8 +451,8 @@ describe('EventsService', () => {
 
       const result = await service.getAvailableSlots({
         ownerId: 1,
-        from: new Date('2026-03-12T00:00:00Z'),
-        to: new Date('2026-03-13T23:59:59Z'),
+        from: '2026-03-12T00:00:00Z',
+        to: '2026-03-13T23:59:59Z',
         timezone: 'UTC',
         slotDuration: 60,
         workingHours: { start: '09:00', end: '17:00' },
@@ -421,6 +460,32 @@ describe('EventsService', () => {
 
       // 2 days × 8 slots = 16 slots
       expect(result).toHaveLength(16);
+    });
+
+    it('should throw BadRequestException when availability range is invalid', async () => {
+      await expect(
+        service.getAvailableSlots({
+          ownerId: 1,
+          from: '2026-03-12T23:59:59Z',
+          to: '2026-03-12T00:00:00Z',
+          timezone: 'UTC',
+          slotDuration: 60,
+          workingHours: { start: '09:00', end: '17:00' },
+        }),
+      ).rejects.toThrow('to must be after from');
+    });
+
+    it('should throw BadRequestException when working hours are invalid', async () => {
+      await expect(
+        service.getAvailableSlots({
+          ownerId: 1,
+          from: '2026-03-12T00:00:00Z',
+          to: '2026-03-12T23:59:59Z',
+          timezone: 'UTC',
+          slotDuration: 60,
+          workingHours: { start: '17:00', end: '09:00' },
+        }),
+      ).rejects.toThrow('workingHours.end must be after workingHours.start');
     });
   });
 });

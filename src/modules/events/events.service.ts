@@ -11,7 +11,7 @@ import {
 } from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
 import { LessThan, MoreThan, Repository } from 'typeorm';
-import { DateTime } from 'luxon';
+import { DateTime, IANAZone } from 'luxon';
 
 @Injectable()
 export class EventsService {
@@ -21,11 +21,26 @@ export class EventsService {
   ) {}
 
   async create(createEventDto: ReqCreateEventDto): Promise<EventResponseType> {
-    if (createEventDto.endAt <= createEventDto.startAt) {
+    this.ensureValidTimezone(createEventDto.timezone);
+
+    const startAt = this.parseIsoDateTime(
+      createEventDto.startAt,
+      'Start time must be a valid ISO-8601 date string',
+    );
+    const endAt = this.parseIsoDateTime(
+      createEventDto.endAt,
+      'End time must be a valid ISO-8601 date string',
+    );
+
+    if (endAt <= startAt) {
       throw new BadRequestException('endAt must be after startAt');
     }
 
-    const event = this.eventRepository.create(createEventDto);
+    const event = this.eventRepository.create({
+      ...createEventDto,
+      startAt,
+      endAt,
+    });
 
     if (event.type === EventType.APPOINTMENT) {
       const overlapping = await this.eventRepository.findOne({
@@ -49,8 +64,18 @@ export class EventsService {
   }
 
   async findByRange(query: ReqQueryEventsDto): Promise<EventResponseType[]> {
-    const from = new Date(query.from);
-    const to = new Date(query.to);
+    const from = this.parseIsoDateTime(
+      query.from,
+      'From must be a valid ISO-8601 date string',
+    );
+    const to = this.parseIsoDateTime(
+      query.to,
+      'To must be a valid ISO-8601 date string',
+    );
+
+    if (to <= from) {
+      throw new BadRequestException('to must be after from');
+    }
 
     const events = await this.eventRepository.find({
       where: {
@@ -67,7 +92,27 @@ export class EventsService {
   async getAvailableSlots(
     query: ReqAvailabilityQueryDto,
   ): Promise<{ start: string; end: string }[]> {
-    const { ownerId, from, to, timezone, slotDuration, workingHours } = query;
+    const { ownerId, timezone, slotDuration, workingHours } = query;
+    this.ensureValidTimezone(timezone);
+
+    const from = this.parseIsoDateTime(
+      query.from,
+      'From must be a valid ISO-8601 date string',
+    );
+    const to = this.parseIsoDateTime(
+      query.to,
+      'To must be a valid ISO-8601 date string',
+    );
+
+    if (to <= from) {
+      throw new BadRequestException('to must be after from');
+    }
+
+    if (!this.isWorkingHoursRangeValid(workingHours.start, workingHours.end)) {
+      throw new BadRequestException(
+        'workingHours.end must be after workingHours.start',
+      );
+    }
 
     const events = await this.eventRepository.find({
       where: {
@@ -155,6 +200,28 @@ export class EventsService {
       location: event.location,
       attendees: event.attendees,
     };
+  }
+
+  private ensureValidTimezone(timezone: string): void {
+    if (!IANAZone.isValidZone(timezone)) {
+      throw new BadRequestException('Timezone must be a valid IANA timezone');
+    }
+  }
+
+  private parseIsoDateTime(value: string, errorMessage: string): Date {
+    const parsed = DateTime.fromISO(value, { setZone: true });
+    if (!parsed.isValid) {
+      throw new BadRequestException(errorMessage);
+    }
+
+    return parsed.toUTC().toJSDate();
+  }
+
+  private isWorkingHoursRangeValid(start: string, end: string): boolean {
+    const [startHour, startMinute] = start.split(':').map(Number);
+    const [endHour, endMinute] = end.split(':').map(Number);
+
+    return endHour * 60 + endMinute > startHour * 60 + startMinute;
   }
 
   private addSlots(
