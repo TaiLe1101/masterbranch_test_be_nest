@@ -3,6 +3,7 @@ import { EventType } from '@/enums/event-type.enum';
 import { ReqCreateEventDto } from '@/modules/events/dto/req-create-event.dto';
 import { ReqQueryEventsDto } from '@/modules/events/dto/req-query-events.dto';
 import { ReqAvailabilityQueryDto } from '@/modules/events/dto/req-availability-query.dto';
+import { EventResponseType } from '@/types/event-response-type.type';
 import {
   BadRequestException,
   ConflictException,
@@ -19,7 +20,7 @@ export class EventsService {
     private eventRepository: Repository<Event>,
   ) {}
 
-  async create(createEventDto: ReqCreateEventDto): Promise<Event> {
+  async create(createEventDto: ReqCreateEventDto): Promise<EventResponseType> {
     if (createEventDto.endAt <= createEventDto.startAt) {
       throw new BadRequestException('endAt must be after startAt');
     }
@@ -43,14 +44,15 @@ export class EventsService {
       }
     }
 
-    return this.eventRepository.save(event);
+    const saved = await this.eventRepository.save(event);
+    return this.toResponse(saved);
   }
 
-  findByRange(query: ReqQueryEventsDto): Promise<Event[]> {
+  async findByRange(query: ReqQueryEventsDto): Promise<EventResponseType[]> {
     const from = new Date(query.from);
     const to = new Date(query.to);
 
-    return this.eventRepository.find({
+    const events = await this.eventRepository.find({
       where: {
         ownerId: query.ownerId,
         startAt: LessThan(to),
@@ -58,6 +60,8 @@ export class EventsService {
       },
       order: { startAt: 'ASC' },
     });
+
+    return events.map((e) => this.toResponse(e));
   }
 
   async getAvailableSlots(
@@ -135,6 +139,22 @@ export class EventsService {
     }
 
     return slots;
+  }
+
+  private toResponse(event: Event): EventResponseType {
+    const zone = event.timezone || 'UTC';
+    return {
+      id: event.id,
+      title: event.title,
+      startAt: DateTime.fromJSDate(event.startAt, { zone }).toISO()!,
+      endAt: DateTime.fromJSDate(event.endAt, { zone }).toISO()!,
+      timezone: event.timezone,
+      type: event.type,
+      ownerId: event.ownerId,
+      notes: event.notes,
+      location: event.location,
+      attendees: event.attendees,
+    };
   }
 
   private addSlots(

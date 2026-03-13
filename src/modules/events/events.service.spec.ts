@@ -115,8 +115,13 @@ describe('EventsService', () => {
         to: '2026-03-12T13:00:00Z',
       });
 
-      expect(result).toEqual(events);
       expect(result).toHaveLength(2);
+      expect(result[0].id).toBe(1);
+      expect(result[0].title).toBe('Event 1');
+      expect(result[0].ownerId).toBe(1);
+      expect(typeof result[0].startAt).toBe('string');
+      expect(typeof result[0].endAt).toBe('string');
+      expect(result[1].id).toBe(2);
       expect(mockRepository.find).toHaveBeenCalledWith(
         expect.objectContaining({
           where: expect.objectContaining({ ownerId: 1 }),
@@ -153,7 +158,10 @@ describe('EventsService', () => {
         to: '2026-03-12T10:00:00Z',
       });
 
-      expect(result).toEqual([event]);
+      expect(result).toHaveLength(1);
+      expect(result[0].id).toBe(1);
+      expect(result[0].title).toBe('Partial Overlap');
+      expect(typeof result[0].startAt).toBe('string');
     });
 
     it('should find partially overlapping events (event ends after range)', async () => {
@@ -172,7 +180,10 @@ describe('EventsService', () => {
         to: '2026-03-12T17:00:00Z',
       });
 
-      expect(result).toEqual([event]);
+      expect(result).toHaveLength(1);
+      expect(result[0].id).toBe(1);
+      expect(result[0].title).toBe('Partial Overlap End');
+      expect(typeof result[0].startAt).toBe('string');
     });
   });
 

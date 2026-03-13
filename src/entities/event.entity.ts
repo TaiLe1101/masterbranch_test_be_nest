@@ -14,7 +14,7 @@ export class Event extends BaseEntity {
   title!: string;
 
   @Column({
-    name: 'startAt',
+    name: 'start_at',
     type: 'datetime',
     nullable: false,
     comment: 'ISO-8601 datetime strings',
@@ -22,7 +22,7 @@ export class Event extends BaseEntity {
   startAt!: Date;
 
   @Column({
-    name: 'endAt',
+    name: 'end_at',
     type: 'datetime',
     nullable: false,
     comment: 'ISO-8601 datetime strings',
@@ -49,7 +49,7 @@ export class Event extends BaseEntity {
   type!: EventType;
 
   @Column({
-    name: 'ownerId',
+    name: 'owner_id',
     type: 'int',
     nullable: false,
     comment: 'ID of the user who owns this event',
